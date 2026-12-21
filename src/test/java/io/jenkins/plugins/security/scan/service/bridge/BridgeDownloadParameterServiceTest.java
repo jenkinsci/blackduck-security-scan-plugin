@@ -192,6 +192,42 @@ public class BridgeDownloadParameterServiceTest {
     }
 
     @Test
+    void getBridgeDownloadParamsWithFedRAMPModeTest() {
+        Map<String, Object> scanParams = new HashMap<>();
+        scanParams.put(ApplicationConstants.FEDRAMP_MODE_KEY, true);
+        scanParams.put(ApplicationConstants.BRIDGECLI_DOWNLOAD_VERSION, "3.7.0");
+        scanParams.put(ApplicationConstants.BRIDGECLI_INSTALL_DIRECTORY, "/path/to/bridge");
+
+        BridgeDownloadParameters bridgeDownloadParameters =
+                new BridgeDownloadParameters(workspace, listenerMock, envVarsMock, scanParams);
+
+        BridgeDownloadParameters result =
+                bridgeDownloadParametersService.getBridgeDownloadParams(scanParams, bridgeDownloadParameters);
+
+        assertTrue(result.isFedramp());
+        assertTrue(result.getBridgeDownloadUrl()
+                .startsWith(ApplicationConstants.BRIDGE_ARTIFACTORY_URL_FIPS + "/3.7.0/bridge-cli-fips-bundle-3.7.0-"));
+        assertTrue(result.getBridgeDownloadUrl().endsWith(".zip"));
+    }
+
+    @Test
+    void updateBridgeInstallationPathWithFedRAMPModeTest() {
+        Map<String, Object> scanParams = new HashMap<>();
+        scanParams.put(ApplicationConstants.FEDRAMP_MODE_KEY, true);
+
+        BridgeDownloadParameters bridgeDownloadParameters =
+                new BridgeDownloadParameters(workspace, listenerMock, envVarsMock, scanParams);
+        bridgeDownloadParameters.setBridgeInstallationPath("/path/to/bridge");
+        bridgeDownloadParameters.setBridgeDownloadVersion("3.7.0");
+
+        bridgeDownloadParametersService.updateBridgeInstallationPath(bridgeDownloadParameters);
+
+        assertTrue(bridgeDownloadParameters
+                .getBridgeInstallationPath()
+                .contains(ApplicationConstants.BRIDGE_CLI_FIPS_BUNDLE_NAME + "-"));
+    }
+
+    @Test
     void getPlatformTest() {
         String osName = System.getProperty("os.name").toLowerCase();
         String osArch = System.getProperty("os.arch").toLowerCase();

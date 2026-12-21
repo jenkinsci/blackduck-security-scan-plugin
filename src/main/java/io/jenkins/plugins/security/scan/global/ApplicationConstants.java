@@ -7,6 +7,8 @@ public class ApplicationConstants {
     public static final String PIPELINE_STEP_NAME = "security_scan";
     public static final String BRIDGE_ARTIFACTORY_URL =
             "https://repo.blackduck.com/bds-integrations-release/com/blackduck/integration/bridge/binaries/bridge-cli-bundle";
+    public static final String BRIDGE_ARTIFACTORY_URL_FIPS =
+            "https://repo.blackduck.com/bds-integrations-release/com/blackduck/integration/bridge/binaries/bridge-cli-fips-bundle";
     public static final String BRIDGE_CLI_LATEST_VERSION = "latest";
     public static final String BRIDGE_ZIP_FILE_FORMAT = "bridge-cli-bundle.zip";
     public static final String PLATFORM_LINUX = "linux64";
@@ -19,6 +21,8 @@ public class ApplicationConstants {
     public static final String COVERITY_PRCOMMENT_IMPACTS_COMPATIBLE_BRIDGE_VERSION = "3.9.0";
     public static final String POLARIS_TEST_SAST_LOCATION_COMPATIBLE_BRIDGE_VERSION = "3.8.0";
     public static final String DEFAULT_DIRECTORY_NAME = "bridge-cli-bundle";
+    public static final String BRIDGE_CLI_FIPS_BUNDLE_NAME = "bridge-cli-fips-bundle";
+    public static final String FEDRAMP_BRIDGE_ALLOWED_HOST = "repo.blackduck.com";
     public static final String BRIDGE_REPORT_DIRECTORY = ".bridge";
     public static final String DEFAULT_BLACKDUCKSCA_SARIF_REPORT_FILE_PATH =
             ".blackduck/integrations/blackducksca/sarif/";
@@ -229,6 +233,14 @@ public class ApplicationConstants {
             "An exception occurred while checking bridge url exists or not: %s";
     public static final String EXCEPTION_WHILE_CHECKING_IF_THE_BRIDGE_IS_INSTALLED =
             "An exception occurred while checking if the bridge is installed: %s";
+    public static final String FEDRAMP_BRIDGE_URL_NOT_ALLOWED =
+            "[FedRAMP error %d] bridgecli_download_url must use https, host '%s', and a path containing '%s'";
+    public static final String FEDRAMP_LOCAL_BRIDGE_NOT_FIPS =
+            "[FedRAMP error %d] Could not read the Bridge CLI version at %s; expected '%s' in versions.txt";
+    public static final String FEDRAMP_BRIDGE_INTEGRITY_FAILED =
+            "[FedRAMP error %d] Bridge CLI integrity verification failed: %s";
+    public static final String FEDRAMP_MODE_ENABLED =
+            "FedRAMP mode is enabled: the FIPS-compliant Bridge CLI bundle and FedRAMP endpoints are required";
 
     // Warn Log Related Constants
     public static final String BRIDGE_CLI_WILL_BE_DOWNLOADED_FROM_THE_PROVIDED_CUSTOM_URL =
@@ -263,6 +275,13 @@ public class ApplicationConstants {
     public static final String BRIDGECLI_DOWNLOAD_URL = "bridgecli_download_url";
     public static final String BRIDGECLI_DOWNLOAD_VERSION = "bridgecli_download_version";
     public static final String BRIDGECLI_INSTALL_DIRECTORY = "bridgecli_install_directory";
+
+    public static final String FEDRAMP_MODE_KEY = "fedramp_mode";
+    public static final String BRIDGE_MANIFEST_FILE_NAME = "manifest.json";
+    public static final String BRIDGE_SIGNATURE_FILE_EXTENSION = ".sig";
+    public static final String BRIDGE_CLI_SIGNING_PUBLIC_KEY_PEM = "";
+    public static final int BRIDGE_MANIFEST_MAX_SIZE_BYTES = 2 * 1024 * 1024;
+    public static final int BRIDGE_SIGNATURE_MAX_SIZE_BYTES = 16 * 1024;
 
     public static final String BLACKDUCKSCA_INPUT_JSON_PREFIX = "blackducksca_input";
     public static final String COVERITY_INPUT_JSON_PREFIX = "coverity_input";
@@ -312,4 +331,16 @@ public class ApplicationConstants {
             COVERITY_CONFIG_PATH_KEY,
             COVERITY_VERSION_KEY,
             COVERITY_ARGS_KEY);
+
+    public static String artifactoryUrl(boolean fedramp) {
+        return fedramp ? BRIDGE_ARTIFACTORY_URL_FIPS : BRIDGE_ARTIFACTORY_URL;
+    }
+
+    public static String bundleName(boolean fedramp) {
+        return fedramp ? BRIDGE_CLI_FIPS_BUNDLE_NAME : DEFAULT_DIRECTORY_NAME;
+    }
+
+    public static String versionsTxtKey() {
+        return DEFAULT_DIRECTORY_NAME + ":";
+    }
 }

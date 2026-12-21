@@ -165,6 +165,7 @@ public class ParameterMappingService {
                     ApplicationConstants.BRIDGECLI_DOWNLOAD_VERSION,
                     config.getBridgeDownloadVersion());
             addParameterIfNotBlank(globalParameters, ApplicationConstants.NETWORK_AIRGAP_KEY, config.isNetworkAirGap());
+            addParameterIfNotBlank(globalParameters, ApplicationConstants.FEDRAMP_MODE_KEY, config.isFedRampMode());
             addParameterIfNotBlank(
                     globalParameters, ApplicationConstants.NETWORK_SSL_CERT_FILE_KEY, config.getNetworkSslCertFile());
             addParameterIfNotBlank(
@@ -626,6 +627,7 @@ public class ParameterMappingService {
                 bridgeParameters, ApplicationConstants.INCLUDE_DIAGNOSTICS_KEY, securityScan.isInclude_diagnostics());
         addParameterIfNotBlank(
                 bridgeParameters, ApplicationConstants.MARK_BUILD_STATUS, securityScan.getMark_build_status());
+        addParameterIfNotBlank(bridgeParameters, ApplicationConstants.FEDRAMP_MODE_KEY, securityScan.isFedramp_mode());
 
         if (securityScan instanceof NetworkParams) {
             NetworkParams networkParams = (NetworkParams) securityScan;

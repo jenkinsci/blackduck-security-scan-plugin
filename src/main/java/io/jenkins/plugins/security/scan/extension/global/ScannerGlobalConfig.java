@@ -55,6 +55,7 @@ public class ScannerGlobalConfig extends GlobalConfiguration implements Serializ
     private String gitlabCredentialsId;
     private String networkSslCertFile;
     private Boolean networkSslTrustAll;
+    private Boolean fedRampMode;
 
     @DataBoundConstructor
     public ScannerGlobalConfig() {
@@ -142,6 +143,12 @@ public class ScannerGlobalConfig extends GlobalConfiguration implements Serializ
     @DataBoundSetter
     public void setNetworkAirGap(Boolean networkAirGap) {
         this.networkAirGap = networkAirGap;
+        save();
+    }
+
+    @DataBoundSetter
+    public void setFedRampMode(Boolean fedRampMode) {
+        this.fedRampMode = fedRampMode;
         save();
     }
 
@@ -243,6 +250,10 @@ public class ScannerGlobalConfig extends GlobalConfiguration implements Serializ
 
     public Boolean isNetworkSslTrustAll() {
         return networkSslTrustAll;
+    }
+
+    public Boolean isFedRampMode() {
+        return fedRampMode;
     }
 
     public String getPolarisServerUrl() {

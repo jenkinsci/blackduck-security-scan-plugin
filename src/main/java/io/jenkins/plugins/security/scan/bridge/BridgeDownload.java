@@ -8,6 +8,7 @@ import io.jenkins.plugins.security.scan.global.ApplicationConstants;
 import io.jenkins.plugins.security.scan.global.ErrorCode;
 import io.jenkins.plugins.security.scan.global.LoggerWrapper;
 import io.jenkins.plugins.security.scan.global.Utility;
+import io.jenkins.plugins.security.scan.service.FedRAMPValidationService;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -52,6 +53,9 @@ public class BridgeDownload {
                 logger.error(ApplicationConstants.INTERRUPTED_WHILE_WAITING_TO_RETRY_BRIDGE_CLI_DOWNLOAD);
                 Thread.currentThread().interrupt();
                 throw new PluginExceptionHandler(ErrorCode.BRIDGE_CLI_DOWNLOAD_FAILED);
+            } catch (PluginExceptionHandler e) {
+                removeTemporaryDownloadFiles(bridgeZipFilePath);
+                throw e;
             } catch (Exception e) {
                 handleDownloadException(bridgeDownloadUrl, retryCount);
                 retryCount++;
@@ -72,19 +76,88 @@ public class BridgeDownload {
     }
 
     private FilePath downloadBridge(String bridgeDownloadUrl, FilePath bridgeInstallationFilePath)
-            throws InterruptedException, IOException {
+            throws InterruptedException, IOException, PluginExceptionHandler {
         FilePath bridgeZipFilePath = bridgeInstallationFilePath.child(ApplicationConstants.BRIDGE_ZIP_FILE_FORMAT);
         HttpURLConnection connection =
                 Utility.getHttpURLConnection(new URL(bridgeDownloadUrl), envVars, logger, scanParameters);
 
-        if (connection != null) {
+        if (connection == null) {
+            throw new IOException("No HTTP connection was available for the Bridge CLI download");
+        }
+        try {
+            int responseCode = connection.getResponseCode();
+            if (responseCode < 200 || responseCode >= 300) {
+                throw new IOException("Bridge CLI download returned HTTP status " + responseCode);
+            }
             try (InputStream inputStream = connection.getInputStream()) {
                 bridgeZipFilePath.copyFrom(inputStream);
                 logger.info("Bridge CLI successfully downloaded in: " + bridgeZipFilePath);
             }
+        } finally {
+            connection.disconnect();
         }
 
+        if (FedRAMPValidationService.isFedRAMPModeEnabled(scanParameters)) {
+            try {
+                downloadBridgeSignature(
+                        bridgeDownloadUrl + ApplicationConstants.BRIDGE_SIGNATURE_FILE_EXTENSION,
+                        signaturePath(bridgeZipFilePath));
+            } catch (PluginExceptionHandler e) {
+                removeTemporaryDownloadFiles(bridgeZipFilePath);
+                throw e;
+            }
+        }
         return bridgeZipFilePath;
+    }
+
+    private void downloadBridgeSignature(String signatureUrl, FilePath signaturePath) throws PluginExceptionHandler {
+        HttpURLConnection connection = null;
+        try {
+            connection = Utility.getHttpURLConnection(new URL(signatureUrl), envVars, logger, scanParameters);
+            if (connection == null) {
+                throw new IOException("No HTTP connection was available for the Bridge CLI signature");
+            }
+            int responseCode = connection.getResponseCode();
+            if (responseCode < 200 || responseCode >= 300) {
+                throw new IOException("Bridge CLI signature download returned HTTP status " + responseCode);
+            }
+            try (InputStream inputStream = connection.getInputStream()) {
+                signaturePath.copyFrom(inputStream);
+            }
+        } catch (IOException | InterruptedException e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            logger.error(
+                    ApplicationConstants.FEDRAMP_BRIDGE_INTEGRITY_FAILED,
+                    ErrorCode.FEDRAMP_BRIDGE_INTEGRITY_FAILED,
+                    "the archive signature could not be downloaded");
+            throw new PluginExceptionHandler(
+                    ErrorCode.FEDRAMP_BRIDGE_INTEGRITY_FAILED, "The Bridge CLI archive signature is missing");
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
+    }
+
+    private FilePath signaturePath(FilePath archivePath) {
+        return archivePath.sibling(archivePath.getName() + ApplicationConstants.BRIDGE_SIGNATURE_FILE_EXTENSION);
+    }
+
+    private void removeTemporaryDownloadFiles(FilePath archivePath) {
+        if (archivePath == null) {
+            return;
+        }
+        try {
+            archivePath.delete();
+            signaturePath(archivePath).delete();
+        } catch (IOException e) {
+            logger.warn(ApplicationConstants.EXCEPTION_WHILE_DELETING_BRIDGE_CLI_ZIP_FILE, e.getMessage());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            logger.warn(ApplicationConstants.EXCEPTION_WHILE_DELETING_BRIDGE_CLI_ZIP_FILE, e.getMessage());
+        }
     }
 
     private void handleDownloadException(String bridgeDownloadUrl, int retryCount) throws PluginExceptionHandler {

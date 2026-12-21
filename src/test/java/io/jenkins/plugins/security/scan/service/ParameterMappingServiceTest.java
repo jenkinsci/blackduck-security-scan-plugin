@@ -348,6 +348,17 @@ public class ParameterMappingServiceTest {
     }
 
     @Test
+    public void prepareAddtionalParametersMapWithFedRAMPModeTest() {
+        securityScanStep.setFedramp_mode(true);
+
+        Map<String, Object> fedRAMPParametersMap =
+                ParameterMappingService.prepareAddtionalParametersMap(securityScanStep);
+
+        assertEquals(1, fedRAMPParametersMap.size());
+        assertTrue((boolean) fedRAMPParametersMap.get(ApplicationConstants.FEDRAMP_MODE_KEY));
+    }
+
+    @Test
     public void getproductUrlTest() {
 
         Map<String, Object> scanParametersMap = Map.of(

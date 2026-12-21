@@ -1,0 +1,1 @@
+bridge-cli-bundle: 3.7.0
