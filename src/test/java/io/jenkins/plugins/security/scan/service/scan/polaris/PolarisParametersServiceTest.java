@@ -521,6 +521,62 @@ public class PolarisParametersServiceTest {
     }
 
     @Test
+    public void prepareFixPrObject_withConfidenceOnlyTest() {
+        Map<String, Object> fixPrParameters = new HashMap<>();
+
+        fixPrParameters.put(ApplicationConstants.POLARIS_FIXPR_ENABLED_KEY, true);
+        fixPrParameters.put(ApplicationConstants.POLARIS_FIXPR_FILTER_CONFIDENCE_KEY, "mEDIUM");
+
+        FixPr fixPrObject = polarisParametersService.prepareFixPrObject(fixPrParameters);
+
+        assertNotNull(fixPrObject.getFilter());
+        assertEquals("Medium", fixPrObject.getFilter().getConfidence());
+        assertNull(fixPrObject.getFilter().getSeverities());
+        assertNull(fixPrObject.getFilter().getIssueTypes());
+    }
+
+    @Test
+    public void prepareFixPrObject_withoutConfidenceTest() {
+        Map<String, Object> fixPrParameters = new HashMap<>();
+
+        fixPrParameters.put(ApplicationConstants.POLARIS_FIXPR_ENABLED_KEY, true);
+        fixPrParameters.put(ApplicationConstants.POLARIS_FIXPR_FILTER_SEVERITIES_KEY, "HIGH");
+
+        FixPr fixPrObject = polarisParametersService.prepareFixPrObject(fixPrParameters);
+
+        assertNull(fixPrObject.getFilter().getConfidence());
+    }
+
+    @Test
+    void validFixPrFilterConfidenceTest() {
+        Map<String, Object> polarisParameters = getMandatoryPolarisParameters();
+        polarisParameters.put(ApplicationConstants.POLARIS_FIXPR_FILTER_CONFIDENCE_KEY, "low");
+
+        assertTrue(polarisParametersService.hasAllMandatoryCoverityParams(polarisParameters));
+    }
+
+    @Test
+    void invalidFixPrFilterConfidenceTest() {
+        Map<String, Object> polarisParameters = getMandatoryPolarisParameters();
+        polarisParameters.put(ApplicationConstants.POLARIS_FIXPR_FILTER_CONFIDENCE_KEY, "critical");
+
+        assertFalse(polarisParametersService.hasAllMandatoryCoverityParams(polarisParameters));
+    }
+
+    private Map<String, Object> getMandatoryPolarisParameters() {
+        Map<String, Object> polarisParameters = new HashMap<>();
+
+        polarisParameters.put(ApplicationConstants.POLARIS_SERVER_URL_KEY, TEST_POLARIS_SERVER_URL);
+        polarisParameters.put(ApplicationConstants.POLARIS_ACCESS_TOKEN_KEY, TEST_POLARIS_ACCESS_TOKEN);
+        polarisParameters.put(ApplicationConstants.POLARIS_APPLICATION_NAME_KEY, TEST_APPLICATION_NAME);
+        polarisParameters.put(ApplicationConstants.POLARIS_PROJECT_NAME_KEY, "fake-polaris-project-name");
+        polarisParameters.put(ApplicationConstants.POLARIS_ASSESSMENT_TYPES_KEY, "SCA, SAST");
+        polarisParameters.put(ApplicationConstants.POLARIS_BRANCH_NAME_KEY, "test-branch");
+
+        return polarisParameters;
+    }
+
+    @Test
     public void prepareFixPrObject_withAllFilterFieldsTest() {
         Map<String, Object> fixPrParameters = new HashMap<>();
 
