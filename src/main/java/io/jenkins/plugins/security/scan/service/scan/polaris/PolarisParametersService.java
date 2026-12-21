@@ -37,6 +37,10 @@ public class PolarisParametersService {
 
         List<String> missingMandatoryParams = getPolarisMissingMandatoryParams(polarisParameters);
 
+        if (!isFixPrFilterConfidenceValid(polarisParameters)) {
+            return false;
+        }
+
         if (missingMandatoryParams.isEmpty()) {
             logger.info("Polaris parameters are validated successfully");
             return true;
@@ -47,6 +51,23 @@ public class PolarisParametersService {
                     SecurityProduct.POLARIS.getProductLabel());
             return false;
         }
+    }
+
+    private boolean isFixPrFilterConfidenceValid(Map<String, Object> polarisParameters) {
+        Object confidence = polarisParameters.get(ApplicationConstants.POLARIS_FIXPR_FILTER_CONFIDENCE_KEY);
+        if (confidence == null) {
+            return true;
+        }
+
+        boolean isValid = Arrays.asList("high", "medium", "low")
+                .contains(confidence.toString().trim().toLowerCase());
+        if (!isValid) {
+            logger.error(
+                    ApplicationConstants.INVALID_POLARIS_FIXPR_FILTER_CONFIDENCE,
+                    confidence,
+                    ApplicationConstants.POLARIS_FIXPR_FILTER_CONFIDENCE_KEY);
+        }
+        return isValid;
     }
 
     private List<String> getPolarisMissingMandatoryParams(Map<String, Object> polarisParameters) {
@@ -372,7 +393,8 @@ public class PolarisParametersService {
         }
 
         if (fixPrParameters.containsKey(ApplicationConstants.POLARIS_FIXPR_FILTER_SEVERITIES_KEY)
-                || fixPrParameters.containsKey(ApplicationConstants.POLARIS_FIXPR_FILTER_ISSUETYPES_KEY)) {
+                || fixPrParameters.containsKey(ApplicationConstants.POLARIS_FIXPR_FILTER_ISSUETYPES_KEY)
+                || fixPrParameters.containsKey(ApplicationConstants.POLARIS_FIXPR_FILTER_CONFIDENCE_KEY)) {
             Filter filter = new Filter();
 
             if (fixPrParameters.containsKey(ApplicationConstants.POLARIS_FIXPR_FILTER_SEVERITIES_KEY)) {
@@ -385,6 +407,15 @@ public class PolarisParametersService {
                 String filterIssueTypes =
                         (String) fixPrParameters.get(ApplicationConstants.POLARIS_FIXPR_FILTER_ISSUETYPES_KEY);
                 filter.setIssueTypes(splitAndTrim(filterIssueTypes.toLowerCase()));
+            }
+
+            if (fixPrParameters.containsKey(ApplicationConstants.POLARIS_FIXPR_FILTER_CONFIDENCE_KEY)) {
+                String confidence = fixPrParameters
+                        .get(ApplicationConstants.POLARIS_FIXPR_FILTER_CONFIDENCE_KEY)
+                        .toString()
+                        .trim();
+                filter.setConfidence(confidence.substring(0, 1).toUpperCase()
+                        + confidence.substring(1).toLowerCase());
             }
 
             fixPr.setFilter(filter);

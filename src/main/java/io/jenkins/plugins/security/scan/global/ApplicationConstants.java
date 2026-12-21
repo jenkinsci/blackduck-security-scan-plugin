@@ -125,6 +125,7 @@ public class ApplicationConstants {
     public static final String POLARIS_FIXPR_USEUPGRADEGUIDANCE_KEY = "polaris_fixpr_useUpgradeGuidance";
     public static final String POLARIS_FIXPR_FILTER_SEVERITIES_KEY = "polaris_fixpr_filter_severities";
     public static final String POLARIS_FIXPR_FILTER_ISSUETYPES_KEY = "polaris_fixpr_filter_issueTypes";
+    public static final String POLARIS_FIXPR_FILTER_CONFIDENCE_KEY = "polaris_fixpr_filter_confidence";
     public static final String POLARIS_WAITFORSCAN_KEY = "polaris_waitForScan";
 
     // SRM Parameters
@@ -157,6 +158,8 @@ public class ApplicationConstants {
 
     // Error Log Related Constants
     public static final String INVALID_SECURITY_PRODUCT = "Invalid Security Product";
+    public static final String INVALID_POLARIS_FIXPR_FILTER_CONFIDENCE =
+            "Invalid value '%s' for %s. Accepted values are: High, Medium, Low";
     public static final String REQUIRED_PARAMETERS_FOR_SPECIFIC_JOB_TYPE_IS_MISSING =
             "%s - required parameters for %s job type is missing";
     public static final String REQUIRED_PARAMETERS_FOR_SPECIFIC_SCAN_TYPE_IS_MISSING =
