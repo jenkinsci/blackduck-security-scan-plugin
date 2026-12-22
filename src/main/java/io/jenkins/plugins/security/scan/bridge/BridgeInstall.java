@@ -72,9 +72,11 @@ public class BridgeInstall {
             try {
                 if (bridgeZipPath != null) {
                     bridgeZipPath.delete();
-                    bridgeZipPath
-                            .sibling(bridgeZipPath.getName() + ApplicationConstants.BRIDGE_SIGNATURE_FILE_EXTENSION)
-                            .delete();
+                    FilePath signaturePath = bridgeZipPath.sibling(
+                            bridgeZipPath.getName() + ApplicationConstants.BRIDGE_SIGNATURE_FILE_EXTENSION);
+                    if (signaturePath != null) {
+                        signaturePath.delete();
+                    }
                 }
             } catch (IOException e) {
                 logger.warn(ApplicationConstants.EXCEPTION_WHILE_DELETING_BRIDGE_CLI_ZIP_FILE, e.getMessage());

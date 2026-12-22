@@ -67,9 +67,11 @@ public class BridgeDownloadManager {
     private void deleteDownloadedArchive(FilePath archivePath) {
         try {
             archivePath.delete();
-            archivePath
-                    .sibling(archivePath.getName() + ApplicationConstants.BRIDGE_SIGNATURE_FILE_EXTENSION)
-                    .delete();
+            FilePath signaturePath =
+                    archivePath.sibling(archivePath.getName() + ApplicationConstants.BRIDGE_SIGNATURE_FILE_EXTENSION);
+            if (signaturePath != null) {
+                signaturePath.delete();
+            }
         } catch (IOException e) {
             logger.warn(ApplicationConstants.EXCEPTION_WHILE_DELETING_BRIDGE_CLI_ZIP_FILE, e.getMessage());
         } catch (InterruptedException e) {

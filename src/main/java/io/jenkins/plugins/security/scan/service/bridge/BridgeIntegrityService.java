@@ -65,8 +65,12 @@ public class BridgeIntegrityService {
 
     public void verifyArchiveSignature(FilePath archivePath) throws PluginExceptionHandler {
         ensureConfigured();
+        FilePath parentDirectory = archivePath.getParent();
+        if (parentDirectory == null) {
+            throw integrityFailure("the archive has no parent directory");
+        }
         FilePath signaturePath = signaturePath(archivePath);
-        verifyDetachedSignature(archivePath.getParent(), archivePath, signaturePath, "archive");
+        verifyDetachedSignature(parentDirectory, archivePath, signaturePath, "archive");
     }
 
     public void verifyExtractedBundle(FilePath bundleDirectory) throws PluginExceptionHandler {
@@ -239,8 +243,13 @@ public class BridgeIntegrityService {
         }
     }
 
-    private static FilePath signaturePath(FilePath filePath) {
-        return filePath.sibling(filePath.getName() + ApplicationConstants.BRIDGE_SIGNATURE_FILE_EXTENSION);
+    private FilePath signaturePath(FilePath filePath) throws PluginExceptionHandler {
+        FilePath signature =
+                filePath.sibling(filePath.getName() + ApplicationConstants.BRIDGE_SIGNATURE_FILE_EXTENSION);
+        if (signature == null) {
+            throw integrityFailure("the signature location for " + filePath.getName() + " cannot be determined");
+        }
+        return signature;
     }
 
     private FilePath childPath(FilePath rootDirectory, String relativePath) throws PluginExceptionHandler {
