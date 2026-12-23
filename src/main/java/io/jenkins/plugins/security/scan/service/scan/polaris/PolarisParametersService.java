@@ -35,10 +35,6 @@ public class PolarisParametersService {
             return false;
         }
 
-        if (!isFixPrFilterConfidenceValid(polarisParameters)) {
-            return false;
-        }
-
         List<String> missingMandatoryParams = getPolarisMissingMandatoryParams(polarisParameters);
 
         if (missingMandatoryParams.isEmpty()) {
@@ -51,38 +47,6 @@ public class PolarisParametersService {
                     SecurityProduct.POLARIS.getProductLabel());
             return false;
         }
-    }
-
-    private boolean isFixPrFilterConfidenceValid(Map<String, Object> polarisParameters) {
-        Object confidence = polarisParameters.get(ApplicationConstants.POLARIS_FIXPR_FILTER_CONFIDENCE_KEY);
-        if (confidence == null) {
-            return true;
-        }
-
-        List<String> values = parseFixPrFilterConfidence(confidence);
-        boolean isValid = !values.isEmpty()
-                && values.stream().allMatch(value -> Arrays.asList("high", "medium", "low")
-                        .contains(value.toLowerCase()));
-        if (!isValid) {
-            logger.error(
-                    ApplicationConstants.INVALID_POLARIS_FIXPR_FILTER_CONFIDENCE,
-                    confidence,
-                    ApplicationConstants.POLARIS_FIXPR_FILTER_CONFIDENCE_KEY);
-        }
-        return isValid;
-    }
-
-    /**
-     * Splits a comma-separated confidence value and normalizes each entry to Title case
-     * (e.g. "high, MEDIUM" -> ["High", "Medium"]), matching the Bridge CLI accepted values.
-     */
-    private static List<String> parseFixPrFilterConfidence(Object confidence) {
-        return Arrays.stream(confidence.toString().split(","))
-                .map(String::trim)
-                .filter(value -> !value.isEmpty())
-                .map(value ->
-                        value.substring(0, 1).toUpperCase() + value.substring(1).toLowerCase())
-                .collect(Collectors.toList());
     }
 
     private List<String> getPolarisMissingMandatoryParams(Map<String, Object> polarisParameters) {
@@ -425,8 +389,9 @@ public class PolarisParametersService {
             }
 
             if (fixPrParameters.containsKey(ApplicationConstants.POLARIS_FIXPR_FILTER_CONFIDENCE_KEY)) {
-                filter.setConfidence(parseFixPrFilterConfidence(
-                        fixPrParameters.get(ApplicationConstants.POLARIS_FIXPR_FILTER_CONFIDENCE_KEY)));
+                String filterConfidence =
+                        (String) fixPrParameters.get(ApplicationConstants.POLARIS_FIXPR_FILTER_CONFIDENCE_KEY);
+                filter.setConfidence(splitAndTrim(filterConfidence.toLowerCase()));
             }
 
             fixPr.setFilter(filter);

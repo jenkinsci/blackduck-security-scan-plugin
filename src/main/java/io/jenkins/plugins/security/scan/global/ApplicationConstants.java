@@ -164,8 +164,6 @@ public class ApplicationConstants {
             "%s - required parameters for %s is missing";
     public static final String REQUIRED_SRM_PROJECT_NAME_OR_ID = "One of %s or %s must be present.";
     public static final String INVALID_BRIDGE_CLI_URL = "Provided Bridge CLI URL is not valid: %s";
-    public static final String INVALID_POLARIS_FIXPR_FILTER_CONFIDENCE =
-            "Invalid value '%s' for %s. Accepted values are: High, Medium, Low";
     public static final String BRIDGE_CLI_VERSION_NOT_FOUND =
             "Provided Bridge CLI version not found in artifactory: %s";
     public static final String PRCOMMENT_SET_TRUE_BUT_NO_SCM_TOKEN_FOUND =
