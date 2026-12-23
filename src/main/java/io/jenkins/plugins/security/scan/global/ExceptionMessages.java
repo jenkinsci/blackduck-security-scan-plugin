@@ -44,6 +44,7 @@ public class ExceptionMessages {
         exitCodeToMessage.put(
                 ErrorCode.REQUIRED_BRANCH_SOURCE_PLUGIN_NOT_INSTALLED,
                 "Necessary 'Branch Source Plugin' is not installed in Jenkins instance");
+        exitCodeToMessage.put(ErrorCode.FEDRAMP_BRIDGE_INTEGRITY_FAILED, "Bridge CLI integrity verification failed");
 
         return exitCodeToMessage;
     }

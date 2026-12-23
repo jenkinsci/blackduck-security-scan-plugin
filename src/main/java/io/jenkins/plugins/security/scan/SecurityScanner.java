@@ -16,8 +16,10 @@ import io.jenkins.plugins.security.scan.global.LoggerWrapper;
 import io.jenkins.plugins.security.scan.global.Utility;
 import io.jenkins.plugins.security.scan.global.enums.ReportType;
 import io.jenkins.plugins.security.scan.global.enums.SecurityProduct;
+import io.jenkins.plugins.security.scan.service.FedRAMPValidationService;
 import io.jenkins.plugins.security.scan.service.ParameterMappingService;
 import io.jenkins.plugins.security.scan.service.ToolsParameterService;
+import io.jenkins.plugins.security.scan.service.bridge.BridgeIntegrityService;
 import io.jenkins.plugins.security.scan.service.diagnostics.UploadReportService;
 import io.jenkins.plugins.security.scan.service.scan.ScanParametersService;
 import java.io.IOException;
@@ -69,6 +71,13 @@ public class SecurityScanner {
                     "******************************* %s *******************************",
                     "START EXECUTION OF BRIDGE CLI");
 
+            if (FedRAMPValidationService.isFedRAMPModeEnabled(scanParams)) {
+                String executableName = Utility.getAgentOs(workspace, listener).contains("win")
+                        ? ApplicationConstants.BRIDGE_CLI_EXECUTABLE_WINDOWS
+                        : ApplicationConstants.BRIDGE_CLI_EXECUTABLE;
+                new BridgeIntegrityService(listener).verifyExecutableBeforeRun(bridgeInstallationPath, executableName);
+            }
+
             scanner = launcher.launch()
                     .cmds(commandLineArgs)
                     .envs(envVars)
@@ -76,6 +85,8 @@ public class SecurityScanner {
                     .stdout(listener)
                     .quiet(true)
                     .join();
+        } catch (PluginExceptionHandler e) {
+            throw e;
         } catch (Exception e) {
             logger.error(ApplicationConstants.EXCEPTION_WHILE_INVOKING_BRIDGE_CLI, e.getMessage());
             Thread.currentThread().interrupt();

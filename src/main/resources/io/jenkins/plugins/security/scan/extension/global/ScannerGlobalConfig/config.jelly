@@ -118,6 +118,16 @@
         </div>
 
         <div>
+
+        <div class="tab-info-os">FedRAMP Configuration</div>
+            <div class="network-section">
+                <f:entry field="fedRampMode" title="FedRAMP Mode (Optional)">
+                    <f:checkbox checked="${instance.isFedRampMode() == true}"/>
+                </f:entry>
+            </div>
+        </div>
+
+        <div>
             <!-- Place a single info line above the tabs -->
             <div class="tab-info-os">Configure Source Code Management Token</div>
 

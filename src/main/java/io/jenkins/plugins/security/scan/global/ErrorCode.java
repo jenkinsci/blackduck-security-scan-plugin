@@ -27,5 +27,9 @@ public class ErrorCode {
     public static final int REQUIRED_BRANCH_SOURCE_PLUGIN_NOT_INSTALLED = 115;
     public static final int INVALID_SRM_PARAMETERS = 116;
     public static final int SSL_CONFIG_CONFLICT_ERROR = 117;
+    public static final int FEDRAMP_POLARIS_URL_INVALID = 118;
+    public static final int FEDRAMP_BRIDGE_URL_INVALID = 119;
+    public static final int FEDRAMP_LOCAL_BRIDGE_NOT_FIPS = 120;
+    public static final int FEDRAMP_BRIDGE_INTEGRITY_FAILED = 121;
     public static final int UNDEFINED_PLUGIN_ERROR = 999;
 }

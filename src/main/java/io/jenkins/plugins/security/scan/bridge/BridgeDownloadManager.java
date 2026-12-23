@@ -7,6 +7,8 @@ import io.jenkins.plugins.security.scan.exception.PluginExceptionHandler;
 import io.jenkins.plugins.security.scan.global.ApplicationConstants;
 import io.jenkins.plugins.security.scan.global.LoggerWrapper;
 import io.jenkins.plugins.security.scan.global.Utility;
+import io.jenkins.plugins.security.scan.service.FedRAMPValidationService;
+import io.jenkins.plugins.security.scan.service.bridge.BridgeIntegrityService;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -50,14 +52,45 @@ public class BridgeDownloadManager {
         bridgeInstall.verifyAndCreateInstallationPath(bridgeInstallationPath);
 
         FilePath bridgeZipPath = bridgeDownload.downloadBridgeCLI(bridgeDownloadUrl, bridgeInstallationPath);
+        if (FedRAMPValidationService.isFedRAMPModeEnabled(scanParameters)) {
+            try {
+                new BridgeIntegrityService(listener).verifyArchiveSignature(bridgeZipPath);
+            } catch (PluginExceptionHandler e) {
+                deleteDownloadedArchive(bridgeZipPath);
+                throw e;
+            }
+        }
 
         bridgeInstall.installBridgeCLI(bridgeZipPath, bridgeDownloadParams, scanParameters);
+    }
+
+    private void deleteDownloadedArchive(FilePath archivePath) {
+        try {
+            archivePath.delete();
+            FilePath signaturePath =
+                    archivePath.sibling(archivePath.getName() + ApplicationConstants.BRIDGE_SIGNATURE_FILE_EXTENSION);
+            if (signaturePath != null) {
+                signaturePath.delete();
+            }
+        } catch (IOException e) {
+            logger.warn(ApplicationConstants.EXCEPTION_WHILE_DELETING_BRIDGE_CLI_ZIP_FILE, e.getMessage());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            logger.warn(ApplicationConstants.EXCEPTION_WHILE_DELETING_BRIDGE_CLI_ZIP_FILE, e.getMessage());
+        }
     }
 
     public boolean isBridgeDownloadRequired(BridgeDownloadParameters bridgeDownloadParameters) {
         String bridgeDownloadUrl = bridgeDownloadParameters.getBridgeDownloadUrl();
         String bridgeInstallationPath = bridgeDownloadParameters.getBridgeInstallationPath();
 
+        String installedBridgeVersion = getInstalledBridgeVersion(bridgeInstallationPath);
+        String latestBridgeVersion = getLatestBridgeVersionFromArtifactory(bridgeDownloadUrl);
+
+        return !Objects.equals(installedBridgeVersion, latestBridgeVersion);
+    }
+
+    public String getInstalledBridgeVersion(String bridgeInstallationPath) {
         String installedBridgeVersionFilePath;
         String os = Utility.getAgentOs(workspace, listener);
         if (os.contains("win")) {
@@ -67,11 +100,7 @@ public class BridgeDownloadManager {
             installedBridgeVersionFilePath =
                     String.join("/", bridgeInstallationPath, ApplicationConstants.VERSION_FILE);
         }
-
-        String installedBridgeVersion = getBridgeVersionFromVersionFile(installedBridgeVersionFilePath);
-        String latestBridgeVersion = getLatestBridgeVersionFromArtifactory(bridgeDownloadUrl);
-
-        return !Objects.equals(installedBridgeVersion, latestBridgeVersion);
+        return getBridgeVersionFromVersionFile(installedBridgeVersionFilePath);
     }
 
     public boolean checkIfBridgeInstalled(String bridgeInstallationPath) {
@@ -98,8 +127,9 @@ public class BridgeDownloadManager {
             FilePath file = new FilePath(workspace.getChannel(), versionFilePath);
             if (file.exists()) {
                 String versionsFileContent = file.readToString();
-                String versionPattern =
-                        String.format("bridge-cli-bundle: (%s)", ApplicationConstants.BRIDGE_VERSION_EXTRACTION_REGEX);
+                String versionPattern = String.format(
+                        "%s (%s)",
+                        ApplicationConstants.versionsTxtKey(), ApplicationConstants.BRIDGE_VERSION_EXTRACTION_REGEX);
                 Matcher matcher = Pattern.compile(versionPattern).matcher(versionsFileContent);
 
                 if (matcher.find()) {
