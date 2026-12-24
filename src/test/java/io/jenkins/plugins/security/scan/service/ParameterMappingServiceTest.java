@@ -424,6 +424,18 @@ public class ParameterMappingServiceTest {
         assertEquals("SHORT_TERM", polarisParametersMap.get(ApplicationConstants.POLARIS_FIXPR_USEUPGRADEGUIDANCE_KEY));
         assertEquals(
                 "CRITICAL,HIGH", polarisParametersMap.get(ApplicationConstants.POLARIS_FIXPR_FILTER_SEVERITIES_KEY));
+        assertFalse(polarisParametersMap.containsKey(ApplicationConstants.POLARIS_FIXPR_FILTER_CONFIDENCE_KEY));
+    }
+
+    @Test
+    public void preparePolarisParametersMapWithFixPrConfidenceTest() {
+        securityScanStep.setPolaris_fixpr_enabled(true);
+        securityScanStep.setPolaris_fixpr_filter_confidence("Medium");
+
+        Map<String, Object> polarisParametersMap =
+                ParameterMappingService.preparePolarisParametersMap(securityScanStep);
+
+        assertEquals("Medium", polarisParametersMap.get(ApplicationConstants.POLARIS_FIXPR_FILTER_CONFIDENCE_KEY));
     }
 
     @Test
