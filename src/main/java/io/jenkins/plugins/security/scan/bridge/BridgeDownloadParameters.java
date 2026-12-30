@@ -4,19 +4,26 @@ import hudson.EnvVars;
 import hudson.FilePath;
 import hudson.model.TaskListener;
 import io.jenkins.plugins.security.scan.global.ApplicationConstants;
+import io.jenkins.plugins.security.scan.service.FedRAMPValidationService;
 import java.util.Map;
 
 public class BridgeDownloadParameters {
     private String bridgeDownloadUrl;
     private String bridgeDownloadVersion;
     private String bridgeInstallationPath;
+    private final boolean fedramp;
 
     public BridgeDownloadParameters(
             FilePath workspace, TaskListener listener, EnvVars envVars, Map<String, Object> scanParameters) {
         BridgeInstall bridgeInstall = new BridgeInstall(workspace, listener, envVars, scanParameters);
-        this.bridgeDownloadUrl = ApplicationConstants.BRIDGE_ARTIFACTORY_URL;
+        this.fedramp = FedRAMPValidationService.isFedRAMPModeEnabled(scanParameters);
+        this.bridgeDownloadUrl = ApplicationConstants.artifactoryUrl(fedramp);
         this.bridgeDownloadVersion = ApplicationConstants.BRIDGE_CLI_LATEST_VERSION;
         this.bridgeInstallationPath = bridgeInstall.defaultBridgeInstallationPath(workspace, listener);
+    }
+
+    public boolean isFedramp() {
+        return fedramp;
     }
 
     public String getBridgeDownloadUrl() {

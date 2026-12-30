@@ -163,5 +163,7 @@ public interface SecurityScan {
 
     Boolean isInclude_diagnostics();
 
+    Boolean isFedramp_mode();
+
     String getMark_build_status();
 }

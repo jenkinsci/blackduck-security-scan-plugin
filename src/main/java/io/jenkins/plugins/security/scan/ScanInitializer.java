@@ -8,8 +8,10 @@ import io.jenkins.plugins.security.scan.bridge.BridgeDownloadParameters;
 import io.jenkins.plugins.security.scan.exception.PluginExceptionHandler;
 import io.jenkins.plugins.security.scan.global.*;
 import io.jenkins.plugins.security.scan.global.enums.SecurityProduct;
+import io.jenkins.plugins.security.scan.service.FedRAMPValidationService;
 import io.jenkins.plugins.security.scan.service.ParameterMappingService;
 import io.jenkins.plugins.security.scan.service.bridge.BridgeDownloadParametersService;
+import io.jenkins.plugins.security.scan.service.bridge.BridgeIntegrityService;
 import io.jenkins.plugins.security.scan.service.scan.ScanParametersService;
 import java.util.*;
 
@@ -29,6 +31,14 @@ public class ScanInitializer {
     }
 
     public int initializeScanner(Map<String, Object> scanParameters) throws PluginExceptionHandler {
+        List<Integer> fedrampErrorCodes = new FedRAMPValidationService(listener).validate(scanParameters);
+        if (!fedrampErrorCodes.isEmpty()) {
+            throw new PluginExceptionHandler(fedrampErrorCodes.get(0));
+        }
+        if (FedRAMPValidationService.isFedRAMPModeEnabled(scanParameters)) {
+            new BridgeIntegrityService(listener).ensureConfigured();
+        }
+
         ScanParametersService scanParametersService = new ScanParametersService(listener);
         BridgeDownloadParameters bridgeDownloadParameters =
                 new BridgeDownloadParameters(workspace, listener, envVars, scanParameters);
@@ -54,6 +64,8 @@ public class ScanInitializer {
         boolean isBridgeDownloadRequired = true;
 
         handleNetworkAirgap(isNetworkAirGap, bridgeDownloadParams, isBridgeInstalled);
+        handleFedrampLocalBridge(
+                isNetworkAirGap, isBridgeInstalled, bridgeDownloadParams, bridgeDownloadManager, scanParameters);
 
         if (scanParameters.containsKey(ApplicationConstants.NETWORK_SSL_TRUSTALL_KEY)
                 && (Boolean) scanParameters.get(ApplicationConstants.NETWORK_SSL_TRUSTALL_KEY)
@@ -100,6 +112,28 @@ public class ScanInitializer {
 
         if (isNetworkAirgap) {
             logger.info("Network air gap is enabled, skipping Bridge CLI download.");
+        }
+    }
+
+    private void handleFedrampLocalBridge(
+            boolean isNetworkAirGap,
+            boolean isBridgeInstalled,
+            BridgeDownloadParameters bridgeDownloadParams,
+            BridgeDownloadManager bridgeDownloadManager,
+            Map<String, Object> scanParameters)
+            throws PluginExceptionHandler {
+        if (!isNetworkAirGap || !isBridgeInstalled || !FedRAMPValidationService.isFedRAMPModeEnabled(scanParameters)) {
+            return;
+        }
+
+        String bridgeInstallationPath = bridgeDownloadParams.getBridgeInstallationPath();
+        if (bridgeDownloadManager.getInstalledBridgeVersion(bridgeInstallationPath) == null) {
+            logger.error(
+                    ApplicationConstants.FEDRAMP_LOCAL_BRIDGE_NOT_FIPS,
+                    ErrorCode.FEDRAMP_LOCAL_BRIDGE_NOT_FIPS,
+                    bridgeInstallationPath,
+                    ApplicationConstants.versionsTxtKey());
+            throw new PluginExceptionHandler(ErrorCode.FEDRAMP_LOCAL_BRIDGE_NOT_FIPS);
         }
     }
 
@@ -219,6 +253,7 @@ public class ScanInitializer {
             String key = entry.getKey();
             if (key.startsWith("bridgecli_")
                     || key.startsWith("network_")
+                    || key.equals(ApplicationConstants.FEDRAMP_MODE_KEY)
                     || key.equals(ApplicationConstants.INCLUDE_DIAGNOSTICS_KEY)
                     || key.equals(ApplicationConstants.MARK_BUILD_STATUS)) {
                 if (!additionalParamsFound) {

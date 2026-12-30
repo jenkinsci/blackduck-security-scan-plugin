@@ -131,21 +131,23 @@ public class BridgeDownloadParametersService {
                     .get(ApplicationConstants.BRIDGECLI_DOWNLOAD_VERSION)
                     .toString()
                     .trim();
+            boolean fedramp = bridgeDownloadParameters.isFedramp();
             String bridgeDownloadUrl = String.join(
                     "/",
-                    ApplicationConstants.BRIDGE_ARTIFACTORY_URL,
+                    ApplicationConstants.artifactoryUrl(fedramp),
                     desiredVersion,
-                    getBridgeZipFileName(desiredVersion));
+                    getBridgeZipFileName(desiredVersion, fedramp));
 
             bridgeDownloadParameters.setBridgeDownloadUrl(bridgeDownloadUrl);
             bridgeDownloadParameters.setBridgeDownloadVersion(desiredVersion);
         } else {
             if (!isNetworkAirgap) {
+                boolean fedramp = bridgeDownloadParameters.isFedramp();
                 String bridgeDownloadUrl = String.join(
                         "/",
-                        ApplicationConstants.BRIDGE_ARTIFACTORY_URL,
+                        ApplicationConstants.artifactoryUrl(fedramp),
                         ApplicationConstants.BRIDGE_CLI_LATEST_VERSION,
-                        getBridgeZipFileName());
+                        getBridgeZipFileName(fedramp));
                 bridgeDownloadParameters.setBridgeDownloadUrl(bridgeDownloadUrl);
             }
         }
@@ -157,7 +159,7 @@ public class BridgeDownloadParametersService {
         String modifiedInstalationPath = bridgeDownloadParameters
                 .getBridgeInstallationPath()
                 .concat(separator)
-                .concat(ApplicationConstants.DEFAULT_DIRECTORY_NAME)
+                .concat(ApplicationConstants.bundleName(bridgeDownloadParameters.isFedramp()))
                 .concat("-")
                 .concat(getPlatform(bridgeDownloadParameters.getBridgeDownloadVersion()));
 
@@ -217,15 +219,15 @@ public class BridgeDownloadParametersService {
         return (isArm && isValidVersionForARM) ? armPlatform : defaultPlatform;
     }
 
-    public String getBridgeZipFileName() {
-        return ApplicationConstants.DEFAULT_DIRECTORY_NAME
+    public String getBridgeZipFileName(boolean fedramp) {
+        return ApplicationConstants.bundleName(fedramp)
                 .concat("-")
                 .concat(getPlatform(null))
                 .concat(".zip");
     }
 
-    public String getBridgeZipFileName(String version) {
-        return ApplicationConstants.DEFAULT_DIRECTORY_NAME
+    public String getBridgeZipFileName(String version, boolean fedramp) {
+        return ApplicationConstants.bundleName(fedramp)
                 .concat("-")
                 .concat(version)
                 .concat("-")

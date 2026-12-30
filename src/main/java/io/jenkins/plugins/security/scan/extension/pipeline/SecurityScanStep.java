@@ -161,6 +161,7 @@ public class SecurityScanStep extends Step
     private Boolean network_airgap;
     private String network_ssl_cert_file;
     private Boolean network_ssl_trustAll;
+    private Boolean fedramp_mode;
     /*
     By default, the plugin will always return a status code even if there is error.
      */
@@ -563,6 +564,10 @@ public class SecurityScanStep extends Step
 
     public Boolean isNetwork_airgap() {
         return network_airgap;
+    }
+
+    public Boolean isFedramp_mode() {
+        return fedramp_mode;
     }
 
     public String getNetwork_ssl_cert_file() {
@@ -1216,6 +1221,11 @@ public class SecurityScanStep extends Step
     @DataBoundSetter
     public void setNetwork_airgap(Boolean network_airgap) {
         this.network_airgap = network_airgap ? true : null;
+    }
+
+    @DataBoundSetter
+    public void setFedramp_mode(Boolean fedramp_mode) {
+        this.fedramp_mode = fedramp_mode ? true : null;
     }
 
     @DataBoundSetter

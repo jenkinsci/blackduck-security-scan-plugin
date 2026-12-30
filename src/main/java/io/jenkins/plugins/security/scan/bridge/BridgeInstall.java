@@ -5,6 +5,8 @@ import hudson.FilePath;
 import hudson.model.TaskListener;
 import io.jenkins.plugins.security.scan.exception.PluginExceptionHandler;
 import io.jenkins.plugins.security.scan.global.*;
+import io.jenkins.plugins.security.scan.service.FedRAMPValidationService;
+import io.jenkins.plugins.security.scan.service.bridge.BridgeIntegrityService;
 import java.io.IOException;
 import java.util.Map;
 import jenkins.model.Jenkins;
@@ -58,21 +60,30 @@ public class BridgeInstall {
                         osType,
                         bridgeCLIDownloadVersion,
                         bridgeDownloadParameters);
+                if (bridgeDownloadParameters.isFedramp()) {
+                    new BridgeIntegrityService(listener).verifyExtractedBundle(targetFolder);
+                }
             }
         } catch (IOException | InterruptedException e) {
             logger.error(ApplicationConstants.UNZIPPING_BRIDGE_CLI_ZIP_FILE, e.getMessage());
             Thread.currentThread().interrupt();
             throw new PluginExceptionHandler(ErrorCode.BRIDGE_CLI_UNZIPPING_FAILED);
-        }
-
-        // Deleting the bridge zip file after unzipping
-        try {
-            if (bridgeZipPath != null) {
-                bridgeZipPath.delete();
+        } finally {
+            try {
+                if (bridgeZipPath != null) {
+                    bridgeZipPath.delete();
+                    FilePath signaturePath = bridgeZipPath.sibling(
+                            bridgeZipPath.getName() + ApplicationConstants.BRIDGE_SIGNATURE_FILE_EXTENSION);
+                    if (signaturePath != null) {
+                        signaturePath.delete();
+                    }
+                }
+            } catch (IOException e) {
+                logger.warn(ApplicationConstants.EXCEPTION_WHILE_DELETING_BRIDGE_CLI_ZIP_FILE, e.getMessage());
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                logger.warn(ApplicationConstants.EXCEPTION_WHILE_DELETING_BRIDGE_CLI_ZIP_FILE, e.getMessage());
             }
-        } catch (IOException | InterruptedException e) {
-            logger.warn(ApplicationConstants.EXCEPTION_WHILE_DELETING_BRIDGE_CLI_ZIP_FILE, e.getMessage());
-            Thread.currentThread().interrupt();
         }
     }
 
@@ -93,8 +104,8 @@ public class BridgeInstall {
 
         if (!bridgeCLIDownloadVersion.equals(ApplicationConstants.BRIDGE_CLI_LATEST_VERSION)) {
             // Define the expected unzipped folder name based on the download version
-            String expectedFolderName =
-                    ApplicationConstants.DEFAULT_DIRECTORY_NAME + "-" + bridgeCLIDownloadVersion + "-" + osType;
+            String expectedFolderName = ApplicationConstants.bundleName(bridgeDownloadParameters.isFedramp()) + "-"
+                    + bridgeCLIDownloadVersion + "-" + osType;
             FilePath unzippedFolder = new FilePath(bridgeInstallationFilePath, expectedFolderName);
 
             if (unzippedFolder.exists()) {
@@ -137,7 +148,9 @@ public class BridgeInstall {
         }
 
         try {
-            defaultInstallationPath = workspace.act(new HomeDirectoryTask(separator));
+            String bundleName =
+                    ApplicationConstants.bundleName(FedRAMPValidationService.isFedRAMPModeEnabled(scanParameters));
+            defaultInstallationPath = workspace.act(new HomeDirectoryTask(separator, bundleName));
         } catch (IOException | InterruptedException e) {
             logger.error(ApplicationConstants.FAILED_TO_FETCH_PLUGINS_DEFAULT_INSTALLATION_PATH, e.getMessage());
             Thread.currentThread().interrupt();

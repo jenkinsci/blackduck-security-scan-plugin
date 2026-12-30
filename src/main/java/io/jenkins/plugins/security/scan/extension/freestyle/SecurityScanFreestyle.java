@@ -132,6 +132,7 @@ public class SecurityScanFreestyle extends Builder implements SecurityScan, Free
     private String bridgecli_download_version;
     private String bridgecli_install_directory;
     private Boolean include_diagnostics;
+    private Boolean fedramp_mode;
 
     @SuppressFBWarnings("UWF_UNWRITTEN_FIELD")
     private Boolean coverity_include_diagnostics;
@@ -487,6 +488,10 @@ public class SecurityScanFreestyle extends Builder implements SecurityScan, Free
 
     public Boolean isInclude_diagnostics() {
         return include_diagnostics;
+    }
+
+    public Boolean isFedramp_mode() {
+        return fedramp_mode;
     }
 
     @Nullable
@@ -1017,6 +1022,11 @@ public class SecurityScanFreestyle extends Builder implements SecurityScan, Free
     @DataBoundSetter
     public void setInclude_diagnostics(Boolean include_diagnostics) {
         this.include_diagnostics = include_diagnostics ? true : null;
+    }
+
+    @DataBoundSetter
+    public void setFedramp_mode(Boolean fedramp_mode) {
+        this.fedramp_mode = fedramp_mode ? true : null;
     }
 
     @DataBoundSetter
